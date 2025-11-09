@@ -1,0 +1,17 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  name: MyString
+  team: MyString
+  is_clue_giver: false
+  score: 1
+  game: one
+  session_id: MyString
+
+two:
+  name: MyString
+  team: MyString
+  is_clue_giver: false
+  score: 1
+  game: two
+  session_id: MyString

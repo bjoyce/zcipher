@@ -1,0 +1,291 @@
+<div class="max-w-7xl mx-auto px-2" data-controller="game" data-game-game-id-value="<%= @game.id %>" data-game-player-id-value="<%= @current_player.id %>" data-game-is-clue-giver-value="<%= @current_player.is_clue_giver %>" data-game-time-value="<%= @game.status == 'in_progress' ? @game.time_remaining : 0 %>">
+  
+  <!-- Compact Header -->
+  <div class="bg-gray-800 rounded p-2 mb-2">
+    <div class="flex justify-between items-center text-sm">
+      <div class="flex items-center gap-4">
+        <div>
+          <span class="text-gray-400">Room:</span> <span class="font-bold text-blue-400"><%= @game.room_code %></span>
+          <span class="text-gray-500 ml-2">R<%= @game.current_round %></span>
+        </div>
+        <div>
+          <span class="text-gray-400">You:</span> <span class="font-bold"><%= @current_player.name %></span>
+          <span class="<%= @current_player.team == 'red' ? 'text-red-400' : 'text-blue-400' %> ml-1">(<%= @current_player.team.upcase %>)</span>
+          <span class="text-gray-400 ml-2">Score:</span> <span class="font-bold" data-game-target="playerScore"><%= @current_player.score %></span>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-4">
+        <% if @game.status == 'in_progress' %>
+          <div data-game-target="timer" class="text-2xl font-bold <%= @game.time_remaining < 10 ? 'text-red-500' : 'text-white' %>">
+            <%= @game.time_remaining %>s
+          </div>
+        <% end %>
+        <div class="flex gap-3 text-sm">
+          <div class="text-center px-2 py-1 rounded <%= @game.current_team == 'red' ? 'bg-red-900' : 'bg-gray-700' %>">
+            <div class="text-red-400 text-xs">RED</div>
+            <div data-game-target="redScore" class="text-lg font-bold"><%= @game.red_score %></div>
+          </div>
+          <div class="text-center px-2 py-1 rounded <%= @game.current_team == 'blue' ? 'bg-blue-900' : 'bg-gray-700' %>">
+            <div class="text-blue-400 text-xs">BLUE</div>
+            <div data-game-target="blueScore" class="text-lg font-bold"><%= @game.blue_score %></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <% if @game.status == 'in_progress' %>
+      <div class="text-center text-xs mt-1 pt-1 border-t border-gray-700 text-gray-400">
+        <span class="<%= @game.current_team == 'red' ? 'text-red-400' : 'text-blue-400' %> font-bold">
+          <%= @game.current_team.upcase %> TURN
+        </span>
+        <% if @current_player.is_clue_giver %>
+          <span class="ml-2 text-yellow-400">🎯 GIVING CLUES</span>
+        <% elsif @current_player.team == @game.current_team %>
+          <span class="ml-2 text-green-400">🎮 GUESSING</span>
+        <% else %>
+          <span class="ml-2">WATCHING</span>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  
+  <% if @game.status == 'waiting' %>
+    <!-- Waiting Room -->
+    <div class="bg-gray-800 rounded p-4 mb-2">
+      <h3 class="text-lg font-bold mb-3 text-center">Waiting for Players</h3>
+      
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <h4 class="text-sm font-bold text-red-400 mb-2">🔴 Red Team</h4>
+          <div class="space-y-1">
+            <% @red_team.each do |player| %>
+              <div class="bg-red-900 rounded px-3 py-1 text-sm"><%= player.name %></div>
+            <% end %>
+            <% if @red_team.empty? %>
+              <div class="text-gray-500 italic text-xs">No players yet</div>
+            <% end %>
+          </div>
+        </div>
+        
+        <div>
+          <h4 class="text-sm font-bold text-blue-400 mb-2">🔵 Blue Team</h4>
+          <div class="space-y-1">
+            <% @blue_team.each do |player| %>
+              <div class="bg-blue-900 rounded px-3 py-1 text-sm"><%= player.name %></div>
+            <% end %>
+            <% if @blue_team.empty? %>
+              <div class="text-gray-500 italic text-xs">No players yet</div>
+            <% end %>
+          </div>
+        </div>
+      </div>
+      
+      <div class="text-center">
+        <% if @red_team.any? && @blue_team.any? %>
+          <%= button_to "Start Game", start_game_path(@game), method: :post, class: "bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-6 rounded transition" %>
+        <% else %>
+          <p class="text-yellow-400 text-sm">Need players on both teams</p>
+        <% end %>
+      </div>
+    </div>
+  
+  <% elsif @game.status == 'round_summary' %>
+    <!-- Round Summary -->
+    <div class="bg-gray-800 rounded p-3 mb-2">
+      <h3 class="text-lg font-bold mb-2 text-center">Round Complete! 🎯</h3>
+      
+      <div class="mb-2 text-center text-sm">
+        <span class="<%= @game.current_team == 'red' ? 'text-red-400' : 'text-blue-400' %> font-bold">
+          <%= @game.current_team.upcase %> TEAM
+        </span>
+      </div>
+      
+      <% all_words = @game.game_words.includes(:word, :guessed_by_player).order(:id) %>
+      <% guessed_count = all_words.count { |gw| gw.status == 'guessed' } %>
+      <% skipped_count = all_words.count { |gw| gw.status == 'skipped' } %>
+      
+      <!-- All Words -->
+      <div class="bg-gray-700 rounded p-3 mb-2">
+        <h4 class="text-sm font-bold mb-2 text-center">
+          Words 
+          <span class="text-green-400">(<%= guessed_count %>✓)</span> 
+          <span class="text-red-400">(<%= skipped_count %>✗)</span>
+        </h4>
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+          <% all_words.each do |game_word| %>
+            <% difficulty = game_word.word.difficulty || 7 %>
+            <% if game_word.status == 'guessed' %>
+              <div class="bg-green-700 border border-green-500 rounded p-2">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-bold text-green-100 truncate"><%= game_word.word.text.upcase %></div>
+                    <div class="text-xs text-green-200">
+                      +<%= difficulty %>pts • <%= game_word.guessed_by_player.name.split.first %>
+                    </div>
+                  </div>
+                  <div class="text-lg ml-1">✓</div>
+                </div>
+              </div>
+            <% else %>
+              <div class="bg-gray-800 border border-gray-600 rounded p-2 opacity-50">
+                <div class="flex items-center justify-between">
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-bold text-gray-300 truncate"><%= game_word.word.text.upcase %></div>
+                    <div class="text-xs text-gray-400"><%= difficulty %>pts</div>
+                  </div>
+                  <div class="text-lg text-red-400 ml-1">✗</div>
+                </div>
+              </div>
+            <% end %>
+          <% end %>
+        </div>
+      </div>
+      
+      <div class="text-center">
+        <%= button_to "Start Next Turn", next_turn_game_path(@game), method: :post, params: { start_next: true }, class: "bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition" %>
+      </div>
+    </div>
+    
+    <!-- Player Guesses Table -->
+    <%= render 'player_guesses_table', game: @game %>
+  
+  <% elsif @game.status == 'in_progress' %>
+    <!-- Active Game -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-2">
+      
+      <!-- Main Game Area -->
+      <div class="lg:col-span-3">
+        <% if @current_player.is_clue_giver %>
+          <!-- Clue Giver View - Show Words -->
+          <div class="bg-yellow-900 border-2 border-yellow-500 rounded p-3">
+            <h3 class="text-lg font-bold mb-2 text-center">🎯 CLUE GIVER</h3>
+            <p class="text-center text-xs text-yellow-200 mb-2">Give clues • Higher pts = harder words</p>
+            
+            <div class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2" data-game-target="wordList">
+              <% @active_words.each do |game_word| %>
+                <% difficulty = game_word.word.difficulty || 7 %>
+                <div class="bg-yellow-800 rounded p-2 text-center">
+                  <div class="text-base font-bold truncate" title="<%= game_word.word.text.upcase %>">
+                    <%= game_word.word.text.upcase %>
+                  </div>
+                  <div class="text-xs text-yellow-200 font-bold">
+                    <%= difficulty %>pts
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          </div>
+        
+        <% elsif @current_player.team == @game.current_team %>
+          <!-- Guessing Player View -->
+          <div class="bg-green-900 border-2 border-green-500 rounded p-3">
+            <h3 class="text-lg font-bold mb-2 text-center">🎮 YOUR TURN</h3>
+            
+            <form data-action="submit->game#submitGuess" data-game-target="guessForm" class="mb-2" onsubmit="return false;">
+              <div class="flex gap-2">
+                <input 
+                  type="text" 
+                  data-game-target="guessInput"
+                  placeholder="Type guess and press Enter..."
+                  class="flex-1 bg-gray-700 border border-gray-600 rounded px-3 py-2"
+                  autocomplete="off"
+                  autofocus
+                >
+                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 rounded transition">
+                  ↵
+                </button>
+              </div>
+            </form>
+            
+            <div data-game-target="guessStatus" class="text-center text-sm"></div>
+          </div>
+        
+        <% else %>
+          <!-- Watching Other Team -->
+          <div class="bg-gray-700 rounded p-4 text-center">
+            <h3 class="text-lg font-bold mb-2">⏳ WAITING</h3>
+            <p class="text-sm text-gray-400">
+              <%= @game.current_team.upcase %> team is guessing
+            </p>
+          </div>
+        <% end %>
+      </div>
+      
+      <!-- Compact Sidebar -->
+      <div class="space-y-2">
+        <!-- Recent Guesses -->
+        <div class="bg-gray-800 rounded p-2">
+          <h4 class="text-xs font-bold mb-1 text-gray-400">RECENT</h4>
+          <div data-game-target="guessList" class="space-y-1 max-h-48 overflow-y-auto text-xs">
+            <% @recent_guesses.each do |guess| %>
+              <div class="<%= guess.correct ? 'text-green-400' : 'text-gray-500' %>">
+                <strong><%= guess.player.name.split.first %>:</strong> <%= guess.text %> <%= '✓' if guess.correct %>
+              </div>
+            <% end %>
+          </div>
+        </div>
+        
+        <!-- Players -->
+        <div class="bg-gray-800 rounded p-2">
+          <h4 class="text-xs font-bold mb-1 text-gray-400">PLAYERS</h4>
+          <div class="space-y-1 text-xs">
+            <div class="text-red-400 font-bold">RED</div>
+            <% @red_team.each do |player| %>
+              <div class="<%= player.is_clue_giver ? 'font-bold text-yellow-400' : 'text-gray-300' %>">
+                <%= player.name.split.first %> <%= '🎯' if player.is_clue_giver %><span class="text-gray-500"> <%= player.score %></span>
+              </div>
+            <% end %>
+            
+            <div class="text-blue-400 font-bold mt-2">BLUE</div>
+            <% @blue_team.each do |player| %>
+              <div class="<%= player.is_clue_giver ? 'font-bold text-yellow-400' : 'text-gray-300' %>">
+                <%= player.name.split.first %> <%= '🎯' if player.is_clue_giver %><span class="text-gray-500"> <%= player.score %></span>
+              </div>
+            <% end %>
+          </div>
+        </div>
+        
+        <!-- Game Controls -->
+        <div class="bg-gray-800 rounded p-2">
+          <h4 class="text-xs font-bold mb-1 text-gray-400">CONTROLS</h4>
+          <%= button_to "End Turn", next_turn_game_path(@game), method: :post, class: "w-full bg-yellow-600 hover:bg-yellow-700 text-white text-xs font-bold py-1 px-2 rounded mb-1 transition", data: { turbo_confirm: "End turn early?" } %>
+          <%= button_to "End Game", end_game_game_path(@game), method: :post, class: "w-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold py-1 px-2 rounded transition", data: { turbo_confirm: "End game?" } %>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Player Guesses Table -->
+    <%= render 'player_guesses_table', game: @game %>
+  
+  <% elsif @game.status == 'completed' %>
+    <!-- Game Over -->
+    <div class="bg-gray-800 rounded p-6 text-center">
+      <h3 class="text-2xl font-bold mb-4">🏆 Game Over 🏆</h3>
+      
+      <div class="grid grid-cols-2 gap-4 mb-4 max-w-md mx-auto">
+        <div class="bg-red-900 rounded p-4">
+          <div class="text-sm font-bold mb-1">🔴 Red</div>
+          <div class="text-3xl font-bold"><%= @game.red_score %></div>
+        </div>
+        <div class="bg-blue-900 rounded p-4">
+          <div class="text-sm font-bold mb-1">🔵 Blue</div>
+          <div class="text-3xl font-bold"><%= @game.blue_score %></div>
+        </div>
+      </div>
+      
+      <div class="text-lg mb-4">
+        <% if @game.red_score > @game.blue_score %>
+          🔴 Red Team Wins!
+        <% elsif @game.blue_score > @game.red_score %>
+          🔵 Blue Team Wins!
+        <% else %>
+          🤝 It's a Tie!
+        <% end %>
+      </div>
+      
+      <%= link_to "Back to Lobby", root_path, class: "bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded transition" %>
+    </div>
+  <% end %>
+  
+</div>

@@ -1,0 +1,48 @@
+<div class="max-w-4xl mx-auto px-2">
+  <div class="text-center mb-4">
+    <h2 class="text-2xl font-bold mb-2">Word Guessing Game</h2>
+    <p class="text-sm text-gray-400 mb-3">Team-based word guessing • 60 second rounds</p>
+    
+    <div class="flex gap-2 justify-center flex-wrap">
+      <%= link_to "Create Game", new_game_path, class: "bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition" %>
+      <%= link_to "Join by Code", join_by_code_games_path, class: "bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded transition" %>
+    </div>
+  </div>
+  
+  <% if @games.any? %>
+    <div class="bg-gray-800 rounded p-3 mb-3">
+      <h3 class="text-sm font-bold mb-2 text-gray-400">AVAILABLE GAMES</h3>
+      
+      <div class="space-y-2">
+        <% @games.each do |game| %>
+          <div class="bg-gray-700 rounded p-2 flex justify-between items-center text-sm">
+            <div>
+              <div class="font-bold">Room: <span class="text-blue-400"><%= game.room_code %></span></div>
+              <div class="text-xs text-gray-400">
+                <%= game.players.count %> players • 
+                <span class="text-red-400"><%= game.red_team_players.count %>R</span> • 
+                <span class="text-blue-400"><%= game.blue_team_players.count %>B</span>
+              </div>
+            </div>
+            <%= link_to "Join", join_game_path(game), class: "bg-green-600 hover:bg-green-700 text-white font-bold py-1 px-3 rounded transition text-xs" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% else %>
+    <div class="bg-gray-800 rounded p-4 text-center">
+      <p class="text-sm text-gray-400">No games available. Create one!</p>
+    </div>
+  <% end %>
+  
+  <div class="bg-gray-800 rounded p-3">
+    <h3 class="text-sm font-bold mb-2 text-gray-400">HOW TO PLAY</h3>
+    <ol class="list-decimal list-inside space-y-1 text-xs text-gray-300">
+      <li>Join Red or Blue team</li>
+      <li>One player per turn is the "clue-giver" who sees the word list</li>
+      <li>Team members have 60 seconds to guess words by typing</li>
+      <li>Correct guesses award points (7-70 pts based on difficulty)</li>
+      <li>Teams alternate turns</li>
+    </ol>
+  </div>
+</div>

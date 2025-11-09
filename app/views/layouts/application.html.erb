@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Zcipher" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%= yield :head %>
+
+    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
+    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="bg-gray-900 text-white min-h-screen">
+    <header class="bg-gray-800 border-b border-gray-700">
+      <div class="container mx-auto px-4 py-4">
+        <h1 class="text-3xl font-bold text-center">
+          <%= link_to "🎮 Word Cipher", root_path, class: "text-blue-400 hover:text-blue-300" %>
+        </h1>
+      </div>
+    </header>
+    
+    <% if flash.any? %>
+      <div class="container mx-auto px-4 py-2">
+        <% flash.each do |type, message| %>
+          <div class="alert alert-<%= type %> p-3 rounded mb-2 <%= type == 'notice' ? 'bg-green-900 text-green-200' : 'bg-red-900 text-red-200' %>">
+            <%= message %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    
+    <main class="container mx-auto px-4 py-6">
+      <%= yield %>
+    </main>
+  </body>
+</html>

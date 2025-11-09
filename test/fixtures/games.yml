@@ -1,0 +1,21 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  status: MyString
+  current_team: MyString
+  current_round: 1
+  red_score: 1
+  blue_score: 1
+  turn_started_at: 2025-11-09 15:13:07
+  turn_duration: 1
+  room_code: MyString
+
+two:
+  status: MyString
+  current_team: MyString
+  current_round: 1
+  red_score: 1
+  blue_score: 1
+  turn_started_at: 2025-11-09 15:13:07
+  turn_duration: 1
+  room_code: MyString
